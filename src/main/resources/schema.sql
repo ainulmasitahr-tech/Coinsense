@@ -1,0 +1,14 @@
+CREATE TABLE setting (key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE category (name TEXT PRIMARY KEY COLLATE NOCASE,bucket TEXT NOT NULL CHECK(bucket IN ('Needs','Wants','Savings','Income')));
+INSERT INTO category VALUES ('Salary','Income'),('Allowance','Income'),('Housing','Needs'),('Food','Needs'),('Transport','Needs'),('Other needs','Needs'),('Shopping','Wants'),('Entertainment','Wants'),('Other wants','Wants'),('Savings','Savings');
+CREATE TABLE series (id INTEGER PRIMARY KEY,day TEXT NOT NULL,stop TEXT,name TEXT NOT NULL,type TEXT NOT NULL CHECK(type IN ('Income','Expense','Commitment')),category TEXT NOT NULL REFERENCES category(name),cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 100000000000),notes TEXT NOT NULL);
+CREATE TABLE entry (id INTEGER PRIMARY KEY,name TEXT NOT NULL,type TEXT NOT NULL CHECK(type IN ('Income','Expense','Commitment')),category TEXT NOT NULL REFERENCES category(name),cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 100000000000),day TEXT NOT NULL,notes TEXT NOT NULL,paid INTEGER NOT NULL DEFAULT 0 CHECK(paid IN (0,1)),series INTEGER REFERENCES series(id),UNIQUE(series,day));
+CREATE INDEX entry_day ON entry(day);
+CREATE TABLE skipped (series INTEGER NOT NULL REFERENCES series(id),day TEXT NOT NULL,PRIMARY KEY(series,day));
+CREATE TABLE goal (id INTEGER PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE,target INTEGER NOT NULL CHECK(target>0),deadline TEXT NOT NULL,complete INTEGER NOT NULL DEFAULT 0 CHECK(complete IN (0,1)),archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1)));
+CREATE TABLE contribution (id INTEGER PRIMARY KEY,goal INTEGER NOT NULL REFERENCES goal(id),day TEXT NOT NULL,cents INTEGER NOT NULL CHECK(cents<>0),opening INTEGER NOT NULL DEFAULT 0 CHECK(opening IN (0,1)));
+CREATE INDEX contribution_day ON contribution(day);
+CREATE TABLE budget(month TEXT NOT NULL,category TEXT NOT NULL REFERENCES category(name),cap INTEGER NOT NULL CHECK(cap>=0),roll INTEGER NOT NULL CHECK(roll IN (0,1)),PRIMARY KEY(month,category));
+CREATE TABLE month_close(month TEXT PRIMARY KEY,needs INTEGER NOT NULL,wants INTEGER NOT NULL,savings INTEGER NOT NULL);
+CREATE TABLE legacy_history(id INTEGER PRIMARY KEY,label TEXT NOT NULL,income INTEGER NOT NULL,allowance INTEGER NOT NULL,tax INTEGER NOT NULL,commitments INTEGER NOT NULL,savings INTEGER NOT NULL,needs INTEGER NOT NULL,wants INTEGER NOT NULL);
+PRAGMA user_version=2;
